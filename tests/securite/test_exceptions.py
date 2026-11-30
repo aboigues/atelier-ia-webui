@@ -115,7 +115,9 @@ class TestEtats(unittest.TestCase):
 
 class TestFichierDuDepot(unittest.TestCase):
     def test_exceptions_du_depot_valides(self):
-        excs = ex.charger(dt.date(2026, 11, 26), RACINE / "securite/exceptions.toml")
+        # Date du jour : une acceptation ne peut pas être dans le futur ; une exception échue
+        # reste un fichier valide (le verdict des vulnérabilités, lui, cesse de l'appliquer).
+        excs = ex.charger(dt.date.today(), RACINE / "securite/exceptions.toml")
         classes = [e for e in excs if e.type == "classe"]
         self.assertEqual([e.id for e in classes], ["elevee-sans-correctif"])
 

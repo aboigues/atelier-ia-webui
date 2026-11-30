@@ -52,3 +52,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *:Zone.Identifier
+
+# Traces du navigateur piloté (captures, instantanés) : jamais versionnées.
+.playwright-mcp/

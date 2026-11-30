@@ -16,7 +16,10 @@ from atelier import openwebui, scw
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER_LOCAL = RACINE / "sessions" / "local"
 COMPOSE = RACINE / "openwebui" / "compose.yaml"
+# Appels d'API sur 127.0.0.1 (port publié en IPv4 seulement) ; le navigateur doit utiliser
+# ADRESSE_NAVIGATEUR, seule origine acceptée par Open WebUI (WEBUI_URL, CORS, WebSocket).
 ADRESSE = "http://127.0.0.1:3000"
+ADRESSE_NAVIGATEUR = "http://localhost:3000"
 PROJET_COMPOSE = "atelier-ia"
 
 
@@ -60,7 +63,7 @@ def environnement(cle, projet, ident, base=None):
             "WEBUI_SECRET_KEY": ident["secret"],
             "WEBUI_ADMIN_EMAIL": ident["courriel"],
             "WEBUI_ADMIN_PASSWORD": ident["mot_de_passe"],
-            "WEBUI_URL": "http://localhost:3000",
+            "WEBUI_URL": ADRESSE_NAVIGATEUR,
         }
     )
     return env
@@ -90,7 +93,7 @@ def demarrer(args):
     client.connexion(ident["courriel"], ident["mot_de_passe"])
     print("Configuration (connexion Scaleway, modèles, filtre IFC, consignes)...")
     openwebui.configurer(client, f"https://api.scaleway.ai/{projet}/v1", cle)
-    print(f"\nPrêt : {ADRESSE}")
+    print(f"\nPrêt : {ADRESSE_NAVIGATEUR}")
     print(
         f"Compte formateur : {ident['courriel']} "
         "(mot de passe dans sessions/local/identifiants.txt)"

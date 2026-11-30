@@ -19,7 +19,7 @@
 	@entree path /acces/{$ACCES_JETON}
 	handle @entree {
 		header Set-Cookie "atelier_acces={$ACCES_JETON}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800"
-		redir / 302
+		redir * / 302
 	}
 
 	@autorise header Cookie *atelier_acces={$ACCES_JETON}*

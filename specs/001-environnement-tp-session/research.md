@@ -305,3 +305,48 @@ l'origine du site (point D1 de l'analyse, FR-012).
   indépendante par `scw --profile telemach` : 0 instance, 0 IP, 0 application ni clé IAM
   « atelier », 0 enregistrement DNS (SC-005). Reste pour T042 : la reprise après une purge
   interrompue (AS 4.3). Environnement local arrêté et effacé.
+
+### Session de répétition réelle (2026-11-30, accord d'Alexandre)
+
+- Session `repetition` avec `fin` au 2026-11-28 : garde-fou (clé de session et minuteur de
+  l'instance) le 2026-11-30 à 18 h, pour couvrir T037, T042 et T043 avec une seule session.
+- `session creer` : prête en 11 min (SC-006 : moins de 30 min) ; l'essentiel en attente du
+  démarrage d'Open WebUI derrière Caddy (502), contre environ 5 min le 2026-11-26.
+- Contrôle de bout en bout : toutes les étapes OK. Charge (SC-003) : 10 scénarios 1
+  simultanés, réponse la plus lente en 25 s, médiane 12 s (limite 60 s).
+- **Défaut : lien d'accès de la fiche.** `/acces/<jeton>` posait le cookie mais répondait
+  200 sans redirection (page blanche) : Caddy lit `redir / 302` comme un filtre de chemin `/`
+  et une cible `302`. Corrigé en `redir * / 302`, vérifié avec l'image Caddy figée (302 vers
+  `/`, cookie posé ; 403 sans cookie ou avec un mauvais jeton ; l'ancien fichier reproduit la
+  page blanche). Le contrôle de bout en bout ne l'avait pas vu (il envoie le cookie
+  directement) : nouvelle étape « Lien d'accès de la fiche » qui suit le parcours du
+  navigateur. SC-004 reste à mesurer de bout en bout sur une session recréée.
+- Cas limites (T043), en local, dans le navigateur :
+  - PDF de plan vectoriel (plan fictif sans texte) : l'avertissement « … exportez-le en PNG »
+    s'affiche ; le modèle demande une confirmation au lieu d'inventer des cotes.
+  - Clé invalide : avant correction, message brut de Scaleway en anglais (« insufficient
+    permissions to access the resource ») ; après R14, message en français qui renvoie au
+    formateur, avec le détail technique entre parenthèses.
+- Autres défauts corrigés : `local demarrer` affichait `http://127.0.0.1:3000`, origine refusée
+  par Open WebUI (WebSocket en 403, messages d'état perdus) : affiche désormais
+  `http://localhost:3000` (contracts/cli.md) ; fenêtre « nouveautés » d'Open WebUI à la première
+  connexion : masquée par `DEFAULT_INTERFACE_SETTINGS`.
+
+## R14. Erreurs du fournisseur en français (cas limite, 2026-11-30)
+
+- **Décision** (Alexandre, 2026-11-30) : fonction « pipe » `connexion_scaleway` d'Open WebUI.
+  Les assistants sont construits sur ses modèles `connexion_scaleway.<modèle>` ; elle rappelle
+  la connexion Scaleway d'Open WebUI (`routers.openai.generate_chat_completion` : même clé, même
+  traitement des images et du flux, mêmes droits) et ne fait que remplacer ses erreurs par un
+  message en français : clé refusée (401, 403), quota (429), panne ou réseau (5xx, pas de
+  réponse), demande trop volumineuse (413), autre refus ; le détail technique reste entre
+  parenthèses pour le formateur. Aucun appel réseau propre, aucune clé lue par la fonction.
+- **Raison** : Open WebUI enregistre l'erreur du fournisseur telle quelle dans le message, sans
+  passer par les filtres (`main.process_chat`) ; seule une pipe peut la reformuler. Le cas
+  limite de la spec exige « un message clair » pour les participants.
+- **Alternatives** : ligne sur les fiches et vérification de la clé au démarrage (le message
+  n'apparaît pas dans l'interface) ; pipe qui appelle l'API Scaleway elle-même (elle
+  dupliquerait le flux, les images et la gestion de la clé).
+- **Contrepartie** : la pipe importe des modules internes d'Open WebUI ; à revérifier à chaque
+  montée de version (le contrôle de bout en bout passe par elle).
+

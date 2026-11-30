@@ -1,9 +1,10 @@
 """Contrôle de bout en bout (FR-013 ; contracts/cli.md, « Contrôle de bout en bout »).
 
-Étapes : santé ; connexion d'un compte ; inscription libre refusée ; appel du modèle ; plan en
-image (scénario 1) ; maquette IFC (si le filtre est installé) ; isolement entre comptes ;
-connexions sortantes (local seulement : relevé de /proc/net/tcp du conteneur). Les comptes de
-contrôle sont supprimés à la fin, avec leurs discussions et fichiers.
+Étapes : santé ; lien d'accès de la fiche (session hébergée) ; connexion d'un compte ;
+inscription libre refusée ; appel du modèle ; plan en image (scénario 1) ; maquette IFC (si le
+filtre est installé) ; isolement entre comptes ; connexions sortantes (local seulement :
+relevé de /proc/net/tcp du conteneur). Les comptes de contrôle sont supprimés à la fin, avec
+leurs discussions et fichiers.
 """
 
 import base64
@@ -15,6 +16,8 @@ import socket
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -149,6 +152,37 @@ class Releve:
         return f"{len(self.ips)} destination(s), toutes chez {', '.join(DESTINATIONS_AUTORISEES)}"
 
 
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def verifier_lien_acces(base, cookie):
+    """Session hébergée : sans cookie, 403 ; le lien de la fiche pose le cookie et renvoie vers /.
+
+    Le navigateur suit ce parcours : le contrôle doit le suivre aussi, pas seulement envoyer le
+    cookie directement (une redirection manquante laissait une page blanche).
+    """
+    ouvrir = urllib.request.build_opener(_SansRedirection).open
+    try:
+        ouvrir(f"{base}/", timeout=15)
+        raise AssertionError("l'accueil répond sans cookie d'accès")
+    except urllib.error.HTTPError as erreur:
+        if erreur.code != 403:
+            raise AssertionError(f"accueil sans cookie : HTTP {erreur.code}, 403 attendu") from None
+    jeton = cookie.partition("=")[2]
+    try:
+        reponse = ouvrir(f"{base}/acces/{jeton}", timeout=15)
+        code, entetes = reponse.status, reponse.headers
+    except urllib.error.HTTPError as erreur:
+        code, entetes = erreur.code, erreur.headers
+    if code != 302 or entetes.get("Location") != "/":
+        raise AssertionError(f"lien d'accès : HTTP {code}, Location {entetes.get('Location')!r}")
+    if cookie not in (entetes.get("Set-Cookie") or ""):
+        raise AssertionError("lien d'accès : cookie non posé")
+    return "accueil refusé sans cookie (403) ; lien : cookie posé, redirection vers /"
+
+
 def controler(base, client_admin, domaine, conteneur=None, cookie=None, charge=0):
     """Déroule le contrôle ; renvoie 0 si tout est OK, 1 sinon."""
     bilan, comptes = Bilan(), []
@@ -169,6 +203,8 @@ def controler(base, client_admin, domaine, conteneur=None, cookie=None, charge=0
 
     etat = {}
     bilan.etape("Santé du service", lambda: nouveau_client().attendre_sante(delai_max=60))
+    if cookie:
+        bilan.etape("Lien d'accès de la fiche", verifier_lien_acces, base, cookie)
 
     def connexion():
         etat["c1"], etat["c2"] = creer_compte(1), creer_compte(2)

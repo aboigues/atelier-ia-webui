@@ -1012,3 +1012,12 @@ raison = "unstructured (critical, avec correctif) : Partition par URL non utilis
 acceptee_par = "Alexandre"
 acceptee_le = 2026-11-26
 reexamen_le = 2026-12-26
+
+[[exception]]
+id = "CVE-2026-137907"
+type = "vulnerabilite"
+portee = "ghcr.io/open-webui/open-webui"
+raison = "ffmpeg (high, avec correctif) : ffmpeg ne sert qu'à l'audio, désactivé (permissions STT, TTS et appels à false) ; fichiers audio et vidéo refusés au dépôt."
+acceptee_par = "Alexandre"
+acceptee_le = 2026-11-30
+reexamen_le = 2026-12-26

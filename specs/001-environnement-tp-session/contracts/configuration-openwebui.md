@@ -35,6 +35,7 @@ aucune valeur n'est figée en base par une modification dans l'interface.
 | `ENABLE_ADMIN_CHAT_ACCESS` | `false` | FR-008 |
 | `USER_PERMISSIONS_WORKSPACE_PROMPTS_ACCESS` | `true` | FR-009 |
 | `RAG_FILE_MAX_SIZE` | `200` (Mo) | AS 2.3 |
+| `DEFAULT_INTERFACE_SETTINGS` | `{"showChangelog": false}` | pas de fenêtre « nouveautés » (en anglais) à la première connexion |
 
 Chaque nom de variable est revérifié dans `backend/open_webui/env.py` et `config.py` du tag
 figé lors de toute montée de version d'Open WebUI.
@@ -44,9 +45,9 @@ figé lors de toute montée de version d'Open WebUI.
 | Ordre | Appel | Contenu |
 |---|---|---|
 | 1 | `POST /openai/config/update` | une seule connexion Scaleway ; `model_ids` = modèle de référence et modèle de secours |
-| 2 | `POST /api/v1/functions/create` ou `/update` | fonction `filtre_ifc` (source `openwebui/fonctions/filtre_ifc.py`), activée |
-| 3 | `POST /api/v1/models/create` ou `/update` | modèle `assistant-bureau-etudes` (« Assistant bureau d'études ») : base `mistral-medium-3.5-128b`, invite système de `openwebui/modele-assistant.toml` (reprise de `SYSTEME` de `demo.py`), `temperature` 0,1, capacités `vision` et `file_upload`, filtre `filtre_ifc` attaché, lisible par le groupe des participants |
-| 4 | idem | modèle `assistant-secours` sur `mistral-small-3.2-24b-instruct-2506`, mêmes réglages |
+| 2 | `POST /api/v1/functions/create` ou `/update` | fonction « pipe » `connexion_scaleway` (source `openwebui/fonctions/connexion_scaleway.py`, research.md R14) et fonction `filtre_ifc` (source `openwebui/fonctions/filtre_ifc.py`), activées ; modèles de base `mistral-…` et `connexion_scaleway.mistral-…` masqués, lisibles par tous les comptes |
+| 3 | `POST /api/v1/models/create` ou `/update` | modèle `assistant-bureau-etudes` (« Assistant bureau d'études ») : base `connexion_scaleway.mistral-medium-3.5-128b` (R14), invite système de `openwebui/modele-assistant.toml` (reprise de `SYSTEME` de `demo.py`), `temperature` 0,1, capacités `vision` et `file_upload`, filtre `filtre_ifc` attaché, lisible par le groupe des participants |
+| 4 | idem | modèle `assistant-secours` sur `connexion_scaleway.mistral-small-3.2-24b-instruct-2506`, mêmes réglages |
 | 5 | `POST /api/v1/groups/create` | `participants-<id>`, permissions : consignes oui, partage public non |
 | 6 | `POST /api/v1/auths/add` puis ajout au groupe | un appel par participant absent (idempotent par courriel) |
 | 7 | `POST /api/v1/prompts/create` | consignes de départ (`openwebui/consignes/*.md`), accès en lecture au groupe |

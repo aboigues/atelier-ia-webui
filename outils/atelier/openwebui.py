@@ -13,6 +13,8 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER_OWUI = RACINE / "openwebui"
+# Pipe qui porte les modèles des assistants (openwebui/fonctions/connexion_scaleway.py).
+PIPE = "connexion_scaleway"
 
 
 # Lecture pour tous les comptes connectés (et non « anyone », qui vaudrait sans connexion).
@@ -180,7 +182,7 @@ def formulaires_modeles(filtres=(), droits=None):
         formulaires.append(
             {
                 "id": m["id"],
-                "base_model_id": m["base"],
+                "base_model_id": f"{PIPE}.{m['base']}",
                 "name": m["nom"],
                 "meta": {
                     "description": m.get("description", ""),
@@ -268,6 +270,15 @@ def configurer(client, url_api, cle, droits_groupe=None):
     config = tomllib.loads((DOSSIER_OWUI / "modele-assistant.toml").read_text(encoding="utf-8"))
     modeles = {m["base"] for m in config["modele"]}
     configurer_connexion(client, url_api, cle, modeles)  # appel 1
+    # Appel 2 : la pipe qui traduit les erreurs de Scaleway (research.md R14) ; les assistants
+    # sont construits sur ses modèles « connexion_scaleway.<modèle> ».
+    assurer_fonction(
+        client,
+        PIPE,
+        "Connexion Scaleway",
+        (DOSSIER_OWUI / "fonctions" / f"{PIPE}.py").read_text(encoding="utf-8"),
+        "Modèles Scaleway ; erreurs du fournisseur reformulées en français.",
+    )
     filtres = []
     filtre = DOSSIER_OWUI / "fonctions" / "filtre_ifc.py"
     if filtre.exists():  # appel 2 (histoire 2)
@@ -281,7 +292,7 @@ def configurer(client, url_api, cle, droits_groupe=None):
         filtres.append("filtre_ifc")
     # Modèles de base : lisibles par tous les comptes (sinon un participant ne peut pas utiliser
     # un assistant construit dessus), mais masqués du sélecteur.
-    for base in sorted(modeles):
+    for base in sorted(modeles | {f"{PIPE}.{m}" for m in modeles}):
         assurer_modele(
             client,
             {
